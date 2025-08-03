@@ -1,0 +1,144 @@
+
+const accessKey = 'L_HeyDypsJIqxJb83ed9TZXOiCG5or4W0BhkYOT2T_Y';
+const NUM_PAIRS = 6; // כמה זוגות יהיו במשחק
+const gameBoard = document.getElementById('game-board');
+const winMessage=document.getElementById(`win-message`);
+const restartBtn=document.getElementById(`restart-btn`);
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let matches = 0;
+let cardsDate=[];
+
+let lastQuery=`duck`;
+
+function startGame (query=`duck`){
+
+  firstCard=null;
+  secondCard=null;
+  lockBoard=false;
+  matches=0;
+  winMessage.style.display="none";
+  gameBoard.innerHTML="";
+
+  lastQuery=query;
+  const MAX_UNSPLASH_PAGE = 10;
+  let page = Math.floor(Math.random() * MAX_UNSPLASH_PAGE) + 1;
+
+
+// שלב 1: טוענים תמונות מה-API
+// fetch(`https://api.unsplash.com/search/photos?query=duck&per_page=${NUM_PAIRS}&client_id=${accessKey}`)
+// fetch(`https://api.unsplash.com/search/photos?query=flag&per_page=${NUM_PAIRS}&client_id=${accessKey}`)
+// fetch(`https://api.unsplash.com/search/photos?query=art&per_page=${NUM_PAIRS}&client_id=${accessKey}`)
+fetch(`https://api.unsplash.com/search/photos?query=${query}&per_page=${NUM_PAIRS}&page=${page}&client_id=${accessKey}`)
+
+
+  .then(res => res.json())
+  .then(data => {
+    const images = data.results.map(photo => photo.urls.small);
+
+    // שלב 2: יוצרים מערך קלפים (כל תמונה פעמיים)
+    let cards = [];
+    images.forEach((img, i) => {
+      cards.push({id: i+'a', img});
+      cards.push({id: i+'b', img});
+    });
+
+    // שלב 3: מערבבים
+    cards = shuffle(cards);
+    cardsDate=cards;
+
+    // שלב 4: מציגים קלפים
+    cards.forEach(card => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.dataset.id = card.id;
+      div.dataset.img = card.img;
+      div.innerHTML = `
+        <div class="card-back"></div>
+        <div class="card-front">
+          <img src="${card.img}" alt="duck"/>
+        </div>
+      `;
+      div.addEventListener('click', handleCardClick);
+      gameBoard.appendChild(div);
+    });
+  });
+}
+// פונקציית ערבוב מערך
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// טיפול בלחיצה על קלף
+function handleCardClick(e) {
+  if (lockBoard) return;
+  const card = e.currentTarget;
+  if (card.classList.contains("flipped")) return;
+
+  card.classList.add("flipped");
+
+  if (!firstCard) {
+    firstCard = card;
+    return;
+  }
+
+  secondCard = card;
+  lockBoard = true;
+
+  if (firstCard.dataset.img === secondCard.dataset.img) {
+    matches++;
+    firstCard.removeEventListener("click", handleCardClick);
+    secondCard.removeEventListener("click", handleCardClick);
+    resetTurn();
+
+    if (matches === NUM_PAIRS) {
+      setTimeout(()=> showWinMessage(), 500);
+    }
+  } else {
+    setTimeout(() => {
+      firstCard.classList.remove("flipped");
+      secondCard.classList.remove("flipped");
+      resetTurn();
+    }, 1000);
+  }
+}
+
+function resetTurn() {
+  [firstCard, secondCard, lockBoard] = [null, null, false];
+}
+
+function showWinMessage(){
+  winMessage.textContent="כל הכבוד! ניצחת את המשחק!";
+  winMessage.style.display="block";
+}
+
+restartBtn.addEventListener(`click`,()=>startGame(lastQuery));
+
+document.addEventListener(`DOMContentLoeded`,()=>startGame(`duck`));
+
+document.getElementById('btn-duck')?.addEventListener('click', () => startGame('duck'));
+document.getElementById('btn-flag')?.addEventListener('click', () => startGame('flag'));
+document.getElementById('btn-art')?.addEventListener('click', () => startGame('art'));
+
+document.getElementById('restartBtn').addEventListener('click', () => startGame(lastQuery));
+
+
+
+// function getRandomFlag() {
+//     alert("Random Flag!");
+// }
+
+// function getDuck() {
+//     alert("Duck!");
+// }
+
+// function getArt() {
+//     alert("Art!");
+// }
+
+
